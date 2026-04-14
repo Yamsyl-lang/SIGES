@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIGES — Gestion Spatiale des Établissements Scolaires · Kadiogo</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@400;700;800&display=swap');
+
+  :root {
+    --bg: #f8f9fb;
+    --surface: #ffffff;
+    --surface2: #f1f3f7;
+    --border: #e2e6ef;
+    --border2: #c8cedd;
+    --text: #1a2035;
+    --text2: #4a5568;
+    --text3: #8a94a8;
+    --navy: #0d1f3c;
+    --navy2: #1a3560;
+    --gold: #c8922a;
+    --gold-bg: #fdf3e0;
+    --blue: #1e40af;
+    --blue-bg: #dbeafe;
+    --green: #16a34a;
+    --green-bg: #dcfce7;
+    --amber: #92400e;
+    --amber-bg: #fef3c7;
+    --pink: #9d174d;
+    --pink-bg: #fce7f3;
+    --ok: #16a34a;
+    --warn: #e6a817;
+    --crit: #dc2626;
+    --shadow: 0 1px 4px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 20px;
+    height: 56px;
+    background: var(--navy);
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(0,0,0,.2);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+  }
+
+  .brand-icon {
+    width: 34px; height: 34px;
+    background: rgba(200,146,42,.2);
+    border: 1px solid rgba(200,146,42,.4);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .brand-icon svg { width: 18px; height: 18px; }
+
+  .brand-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: -.3px;
+  }
+
+  .brand-name span { color: var(--gold); }
+
+  .brand-sub {
+    font-size: 11px;
+    color: rgba(255,255,255,.45);
+    margin-top: 1px;
+  }
+
+  .topbar-pills {
+    display: flex;
+    gap: 6px;
+  }
+
+  .tpill {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,.15);
+    background: transparent;
+    color: rgba(255,255,255,.6);
+    cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+    transition: all .15s;
+  }
+
+  .tpill:hover { background: rgba(255,255,255,.1); color: #fff; }
+  .tpill.active { background: var(--gold); border-color: var(--gold); color: #000; font-weight: 600; }
+
+  .topbar-stats {
+    display: flex;
+    gap: 8px;
+  }
+
+  .tstat {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 8px;
+    font-size: 12px;
+    color: rgba(255,255,255,.8);
+  }
+
+  .tstat b { color: #fff; }
+
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* ── BODY ── */
+  .body {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 240px;
+    min-width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sb-sec {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sb-title {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 8px;
+  }
+
+  .frow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text);
+    margin-bottom: 2px;
+    transition: background .1s;
+    border: 1px solid transparent;
+  }
+
+  .frow:hover { background: var(--surface2); }
+  .frow.on { background: var(--gold-bg); border-color: rgba(200,146,42,.3); color: var(--amber); font-weight: 500; }
+
+  .frow-l {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .fc {
+    width: 10px; height: 10px;
+    border-radius: 3px;
+  }
+
+  .fcnt {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: var(--surface2);
+    color: var(--text3);
+    font-weight: 500;
+  }
+
+  .search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .search-wrap input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 12px;
+    background: transparent;
+    font-family: 'Space Grotesk', sans-serif;
+    color: var(--text);
+  }
+
+  .search-wrap input::placeholder { color: var(--text3); }
+
+  .school-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+  }
+
+  .school-list::-webkit-scrollbar { width: 4px; }
+  .school-list::-webkit-scrollbar-track { background: transparent; }
+  .school-list::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .sc-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 10px;
+    margin-bottom: 6px;
+    cursor: pointer;
+    background: var(--surface);
+    transition: all .15s;
+  }
+
+  .sc-card:hover { border-color: var(--border2); background: var(--surface2); }
+  .sc-card.active { border-color: var(--navy2); background: #eef3fb; }
+
+  .sc-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .sc-name {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.3;
+    flex: 1;
+  }
+
+  .badge {
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-weight: 600;
+    margin-left: 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .sc-row {
+    display: flex;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--text2);
+    margin-top: 3px;
+  }
+
+  .bar-wrap {
+    height: 3px;
+    border-radius: 2px;
+    background: var(--surface2);
+    margin-top: 5px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width .4s ease;
+  }
+
+  /* ── MAP ── */
+  .map-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #map {
+    width: 100%;
+    height: 100%;
+  }
+
+  .map-overlay-btns {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 500;
+    display: flex;
+    gap: 6px;
+  }
+
+  .map-obtn {
+    padding: 6px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 500;
+    font-family: 'Space Grotesk', sans-serif;
+    cursor: pointer;
+    color: var(--text);
+    box-shadow: var(--shadow);
+    transition: all .15s;
+  }
+
+  .map-obtn:hover { background: var(--surface2); }
+  .map-obtn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  /* ── DETAIL PANEL ── */
+  .detail-panel {
+    width: 270px;
+    min-width: 270px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .detail-panel::-webkit-scrollbar { width: 4px; }
+  .detail-panel::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .no-sel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 20px;
+    text-align: center;
+    color: var(--text3);
+  }
+
+  .no-sel svg { opacity: .3; margin-bottom: 12px; }
+  .no-sel p { font-size: 13px; line-height: 1.6; }
+
+  .dp-head {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--navy);
+    color: #fff;
+  }
+
+  .dp-type-badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    display: inline-block;
+  }
+
+  .dp-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 3px;
+    line-height: 1.3;
+  }
+
+  .dp-sub {
+    font-size: 11px;
+    color: rgba(255,255,255,.55);
+  }
+
+  .dp-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ds {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+  }
+
+  .ds-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .ds-lbl {
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: 3px;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+  }
+
+  .dp-sec {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .dp-stitle {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 10px;
+  }
+
+  .prog-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+
+  .prog-lbl {
+    width: 100px;
+    color: var(--text2);
+    flex-shrink: 0;
+    font-size: 11px;
+  }
+
+  .prog-bar {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--surface2);
+    overflow: hidden;
+  }
+
+  .prog-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width .5s ease;
+  }
+
+  .prog-val {
+    width: 36px;
+    text-align: right;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .status-banner {
+    margin: 12px 14px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .status-banner.ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+  .status-banner.warn { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+  .status-banner.crit { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+  .act-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 14px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--text2);
+    background: transparent;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    width: 100%;
+    text-align: left;
+    font-family: 'Space Grotesk', sans-serif;
+    transition: all .15s;
+  }
+
+  .act-btn:hover { background: var(--surface2); color: var(--text); }
+  .act-btn svg { flex-shrink: 0; color: var(--text3); }
+
+  /* ── BOTTOM BAR ── */
+  .bottom-bar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  .bk {
+    padding: 10px 14px;
+    border-right: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .bk:last-child { border-right: none; }
+
+  .bk-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+
+  .bk-val.gold { color: var(--gold); }
+  .bk-val.teal { color: #0d9488; }
+  .bk-val.red { color: var(--crit); }
+
+  .bk-lbl {
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: .3px;
+  }
+
+  /* ── LEAFLET CUSTOM ── */
+  .leaflet-popup-content-wrapper {
+    border-radius: 10px !important;
+    box-shadow: 0 4px 20px rgba(0,0,0,.12) !important;
+    border: 1px solid var(--border) !important;
+    font-family: 'Space Grotesk', sans-serif !important;
+  }
+
+  .leaflet-popup-content { margin: 12px 14px !important; }
+
+  .popup-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .popup-type { font-size: 11px; color: var(--text2); margin-bottom: 8px; }
+  .popup-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+  .popup-key { color: var(--text2); }
+  .popup-val { font-weight: 500; }
+  .popup-btn {
+    display: block;
+    margin-top: 10px;
+    padding: 6px 10px;
+    background: var(--navy);
+    color: #fff;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    text-align: center;
+    cursor: pointer;
+    border: none;
+    width: 100%;
+    font-family: 'Space Grotesk', sans-serif;
+    transition: background .15s;
+  }
+  .popup-btn:hover { background: var(--navy2); }
+
+  .legend-box {
+    position: absolute;
+    bottom: 28px;
+    left: 12px;
+    z-index: 500;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 11px;
+    color: var(--text2);
+    box-shadow: var(--shadow);
+  }
+
+  .legend-title { font-weight: 600; font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 7px; }
+  .legend-row { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Scrollbar global */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ══ TOPBAR ══ -->
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#c8922a" stroke-width="2.2">
+        <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+        <polyline points="9,22 9,12 15,12 15,22"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-name">SI<span>GES</span></div>
+      <div class="brand-sub">Gestion Spatiale · Kadiogo · Burkina Faso</div>
+    </div>
+  </div>
+  <div class="topbar-pills">
+    <button class="tpill active" onclick="setView('carte',this)">Carte</button>
+    <button class="tpill" onclick="setView('alertes',this)">Alertes</button>
+    <button class="tpill" onclick="setView('stats',this)">Statistiques</button>
+    <button class="tpill" onclick="setView('export',this)">Export</button>
+  </div>
+  <div class="topbar-stats">
+    <div class="tstat"><span class="dot" style="background:#16a34a"></span><b id="k-ok">—</b>&nbsp;opérationnels</div>
+    <div class="tstat"><span class="dot" style="background:#e6a817"></span><b id="k-warn">—</b>&nbsp;en alerte</div>
+    <div class="tstat"><span class="dot" style="background:#dc2626"></span><b id="k-crit">—</b>&nbsp;critiques</div>
+  </div>
+</div>
+
+<!-- ══ BODY ══ -->
+<div class="body">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sb-sec">
+      <div class="sb-title">Type d'établissement</div>
+      <div class="frow on" id="f-tous" onclick="setFilter('tous',this)">
+        <div class="frow-l"><div class="fc" style="background:#8a94a8"></div>Tous</div>
+        <span class="fcnt" id="cnt-tous">—</span>
+      </div>
+      <div class="frow" id="f-lycee" onclick="setFilter('lycee',this)">
+        <div class="frow-l"><div class="fc" style="background:#1e40af"></div>Lycées</div>
+        <span class="fcnt" id="cnt-lycee">—</span>
+      </div>
+      <div class="frow" id="f-ceg" onclick="setFilter('ceg',this)">
+        <div class="frow-l"><div class="fc" style="background:#166534"></div>CEG</div>
+        <span class="fcnt" id="cnt-ceg">—</span>
+      </div>
+      <div class="frow" id="f-tech" onclick="setFilter('tech',this)">
+        <div class="frow-l"><div class="fc" style="background:#92400e"></div>Lycées techniques</div>
+        <span class="fcnt" id="cnt-tech">—</span>
+      </div>
+      <div class="frow" id="f-priv" onclick="setFilter('priv',this)">
+        <div class="frow-l"><div class="fc" style="background:#9d174d"></div>Privés</div>
+        <span class="fcnt" id="cnt-priv">—</span>
+      </div>
+    </div>
+    <div class="sb-sec" style="border-bottom:1px solid var(--border)">
+      <div class="sb-title">Statut</div>
+      <div class="frow" onclick="setStatusFilter('ok',this)">
+        <div class="frow-l"><div class="fc" style="background:#16a34a;border-radius:50%"></div>Opérationnel</div>
+        <span class="fcnt" id="cnt-ok">—</span>
+      </div>
+      <div class="frow" onclick="setStatusFilter('warn',this)">
+        <div class="frow-l"><div class="fc" style="background:#e6a817;border-radius:50%"></div>En difficulté</div>
+        <span class="fcnt" id="cnt-warn">—</span>
+      </div>
+      <div class="frow" onclick="setStatusFilter('crit',this)">
+        <div class="frow-l"><div class="fc" style="background:#dc2626;border-radius:50%"></div>Critique</div>
+        <span class="fcnt" id="cnt-crit">—</span>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8a94a8" stroke-width="2.5">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="text" id="searchQ" placeholder="Rechercher un établissement..." oninput="renderList(this.value)">
+    </div>
+    <div class="school-list" id="schoolList"></div>
+  </div>
+
+  <!-- MAP -->
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div class="map-overlay-btns">
+      <button class="map-obtn active" id="btn-osm" onclick="switchTile('osm',this)">Plan</button>
+      <button class="map-obtn" id="btn-sat" onclick="switchTile('sat',this)">Satellite</button>
+      <button class="map-obtn" id="btn-heat" onclick="toggleHeatMode(this)">Chaleur réussite</button>
+    </div>
+    <div class="legend-box">
+      <div class="legend-title">Statut des établissements</div>
+      <div class="legend-row"><div class="legend-dot" style="background:#16a34a"></div>Opérationnel (taux &gt; 60%)</div>
+      <div class="legend-row"><div class="legend-dot" style="background:#e6a817"></div>En difficulté (45–60%)</div>
+      <div class="legend-row"><div class="legend-dot" style="background:#dc2626"></div>Critique (taux &lt; 45%)</div>
+    </div>
+  </div>
+
+  <!-- DETAIL PANEL -->
+  <div class="detail-panel" id="detailPanel">
+    <div class="no-sel" id="noSel">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
+        <circle cx="12" cy="10" r="3"/>
+      </svg>
+      <p>Cliquez sur un marqueur ou une carte pour afficher la fiche de l'établissement</p>
+    </div>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<!-- ══ BOTTOM BAR ══ -->
+<div class="bottom-bar">
+  <div class="bk"><div class="bk-val gold" id="bk1">—</div><div class="bk-lbl">Établissements</div></div>
+  <div class="bk"><div class="bk-val" id="bk2">—</div><div class="bk-lbl">Élèves</div></div>
+  <div class="bk"><div class="bk-val teal" id="bk3">—</div><div class="bk-lbl">Taux BAC moyen</div></div>
+  <div class="bk"><div class="bk-val" id="bk4">—</div><div class="bk-lbl">Enseignants</div></div>
+  <div class="bk"><div class="bk-val" id="bk5">—</div><div class="bk-lbl">Salles fonctionnelles</div></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const schools = [
+  {id:1,name:"Lycée Philippe Zinda Kaboré",type:"lycee",lat:12.3718,lng:-1.5244,eleves:2840,taux:72,ens:87,salles:42,status:"ok",dir:"M. Konaté Adama",quartier:"Zogona",annee:1963},
+  {id:2,name:"Lycée Municipal de Ouagadougou",type:"lycee",lat:12.3660,lng:-1.5320,eleves:3200,taux:68,ens:94,salles:48,status:"ok",dir:"Mme Sawadogo Rasmata",quartier:"Secteur 4",annee:1972},
+  {id:3,name:"CEG Pissy",type:"ceg",lat:12.3540,lng:-1.5710,eleves:1240,taux:58,ens:38,salles:18,status:"warn",dir:"M. Traoré Boubacar",quartier:"Pissy",annee:1988},
+  {id:4,name:"Lycée Technique de Ouagadougou",type:"tech",lat:12.3590,lng:-1.4980,eleves:1680,taux:74,ens:62,salles:28,status:"ok",dir:"M. Ouédraogo Inoussa",quartier:"Patte d'Oie",annee:1975},
+  {id:5,name:"CEG Gounghin",type:"ceg",lat:12.3780,lng:-1.5480,eleves:980,taux:52,ens:28,salles:14,status:"warn",dir:"Mme Compaoré Yvonne",quartier:"Gounghin",annee:1991},
+  {id:6,name:"Lycée Bogodogo",type:"lycee",lat:12.3390,lng:-1.4880,eleves:2100,taux:65,ens:71,salles:34,status:"ok",dir:"M. Dao Salif",quartier:"Bogodogo",annee:1983},
+  {id:7,name:"CEG Karpala",type:"ceg",lat:12.3820,lng:-1.4620,eleves:860,taux:44,ens:22,salles:10,status:"crit",dir:"M. Zombré Pascal",quartier:"Karpala",annee:1995},
+  {id:8,name:"Lycée Privé Les Pionniers",type:"priv",lat:12.3690,lng:-1.5180,eleves:620,taux:81,ens:34,salles:20,status:"ok",dir:"Mme Ilboudo Fatimata",quartier:"Ouaga 2000",annee:2005},
+  {id:9,name:"CEG Boulmiougou",type:"ceg",lat:12.3480,lng:-1.5600,eleves:1120,taux:49,ens:30,salles:12,status:"crit",dir:"M. Nikiema Arsène",quartier:"Boulmiougou",annee:1993},
+  {id:10,name:"Lycée Ouezzin Coulibaly",type:"lycee",lat:12.3740,lng:-1.5350,eleves:1890,taux:69,ens:58,salles:30,status:"ok",dir:"Mme Diallo Mariam",quartier:"Dapoya",annee:1967},
+  {id:11,name:"Lycée Technique Cissin",type:"tech",lat:12.3420,lng:-1.4760,eleves:1340,taux:71,ens:50,salles:22,status:"ok",dir:"M. Barry Moussa",quartier:"Cissin",annee:1988},
+  {id:12,name:"CEG Tampouy",type:"ceg",lat:12.3930,lng:-1.5240,eleves:740,taux:55,ens:20,salles:10,status:"warn",dir:"M. Sawadogo Théophile",quartier:"Tampouy",annee:1997},
+  {id:13,name:"Lycée Privé Sainte-Famille",type:"priv",lat:12.3610,lng:-1.5050,eleves:480,taux:86,ens:28,salles:16,status:"ok",dir:"Sr. Consolata Belem",quartier:"Zone du Bois",annee:1998},
+  {id:14,name:"CEG Secteur 22",type:"ceg",lat:12.3520,lng:-1.5820,eleves:660,taux:41,ens:18,salles:8,status:"crit",dir:"M. Ouattara Lamine",quartier:"Secteur 22",annee:1999},
+  {id:15,name:"Lycée Mixte de Gounghin",type:"lycee",lat:12.3760,lng:-1.5550,eleves:2260,taux:63,ens:72,salles:36,status:"ok",dir:"M. Kiénou Claude",quartier:"Gounghin Nord",annee:1979},
+  {id:16,name:"CEG Zone du Bois",type:"ceg",lat:12.3660,lng:-1.4700,eleves:920,taux:57,ens:26,salles:14,status:"warn",dir:"Mme Tapsoba Clémentine",quartier:"Zone du Bois",annee:1994},
+  {id:17,name:"Lycée Privé Excellence",type:"priv",lat:12.3810,lng:-1.4850,eleves:360,taux:89,ens:22,salles:14,status:"ok",dir:"M. Somé Romain",quartier:"Karpala Est",annee:2008},
+  {id:18,name:"CEG Pissy II",type:"ceg",lat:12.3560,lng:-1.5780,eleves:810,taux:47,ens:22,salles:10,status:"warn",dir:"M. Zongo Évariste",quartier:"Pissy II",annee:2001},
+  {id:19,name:"Lycée de Ouaga 2000",type:"lycee",lat:12.3350,lng:-1.5100,eleves:1740,taux:76,ens:60,salles:32,status:"ok",dir:"Mme Ouédraogo Assita",quartier:"Ouaga 2000",annee:2010},
+  {id:20,name:"CEG Nongremassom",type:"ceg",lat:12.3480,lng:-1.5300,eleves:1080,taux:53,ens:30,salles:12,status:"warn",dir:"M. Guiro Benoît",quartier:"Nongremassom",annee:1996},
+  {id:21,name:"Lycée Technique Patte d'Oie",type:"tech",lat:12.3680,lng:-1.5020,eleves:1120,taux:69,ens:42,salles:20,status:"ok",dir:"M. Nana Appolinaire",quartier:"Patte d'Oie",annee:1990},
+  {id:22,name:"Lycée Privé Horizon",type:"priv",lat:12.3720,lng:-1.5440,eleves:280,taux:83,ens:18,salles:10,status:"ok",dir:"M. Compaoré Jules",quartier:"Hamdalaye",annee:2012},
+  {id:23,name:"CEG Secteur 30",type:"ceg",lat:12.3280,lng:-1.5500,eleves:590,taux:43,ens:16,salles:8,status:"crit",dir:"Mme Traoré Aminata",quartier:"Secteur 30",annee:2003},
+  {id:24,name:"Lycée Nelson Mandela",type:"lycee",lat:12.3640,lng:-1.5660,eleves:1560,taux:61,ens:50,salles:26,status:"ok",dir:"M. Yé Augustin",quartier:"Pissy Centre",annee:2007},
+];
+
+const typeColor={lycee:"#1e40af",ceg:"#166534",tech:"#92400e",priv:"#9d174d"};
+const typeBg={lycee:"#dbeafe",ceg:"#dcfce7",tech:"#fef3c7",priv:"#fce7f3"};
+const typeLabel={lycee:"Lycée",ceg:"CEG",tech:"Lycée Tech.",priv:"Privé"};
+const statusColor={ok:"#16a34a",warn:"#e6a817",crit:"#dc2626"};
+const statusLabel={ok:"Opérationnel",warn:"En difficulté",crit:"Critique"};
+const statusIcon={ok:"✓",warn:"⚠",crit:"✕"};
+
+let activeFilter="tous", activeStatus=null, activeId=null;
+let markers={}, map, tileOSM, tileSAT, currentTile="osm";
+
+function sc(s){ return statusColor[s.status]; }
+
+function mkIcon(s){
+  const sel=activeId===s.id;
+  const sz=sel?16:12;
+  return L.divIcon({
+    className:"",
+    html:`<div style="width:${sz}px;height:${sz}px;border-radius:50%;background:${sc(s)};border:2px solid #fff;box-shadow:0 0 0 2px ${sc(s)}${sel?"":"44"};transition:all .2s"></div>`,
+    iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]
+  });
+}
+
+function initMap(){
+  map=L.map("map",{zoomControl:false}).setView([12.364,-1.530],13);
+  tileOSM=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+    attribution:'© <a href="https://openstreetmap.org">OpenStreetMap</a> contributeurs',maxZoom:19
+  }).addTo(map);
+  tileSAT=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{
+    attribution:'Tiles © Esri',maxZoom:19
+  });
+  L.control.zoom({position:"bottomright"}).addTo(map);
+
+  schools.forEach(s=>{
+    const m=L.marker([s.lat,s.lng],{icon:mkIcon(s)})
+      .addTo(map)
+      .bindPopup(popupHTML(s),{maxWidth:240})
+      .on("click",()=>selectSchool(s.id));
+    markers[s.id]=m;
+  });
+  updateCounts();
+  renderList();
+  renderKPIs();
+}
+
+function popupHTML(s){
+  return `<div>
+    <div class="popup-name">${s.name}</div>
+    <div class="popup-type">${typeLabel[s.type]} · ${s.quartier}</div>
+    <div class="popup-row"><span class="popup-key">Élèves</span><span class="popup-val">${s.eleves.toLocaleString('fr-FR')}</span></div>
+    <div class="popup-row"><span class="popup-key">Taux BAC</span><span class="popup-val" style="color:${sc(s)}">${s.taux}%</span></div>
+    <div class="popup-row"><span class="popup-key">Directeur</span><span class="popup-val" style="font-size:11px">${s.dir}</span></div>
+    <button class="popup-btn" onclick="selectSchool(${s.id})">Voir la fiche complète</button>
+  </div>`;
+}
+
+function updateCounts(){
+  const ct={lycee:0,ceg:0,tech:0,priv:0,ok:0,warn:0,crit:0};
+  schools.forEach(s=>{ct[s.type]++;ct[s.status]++;});
+  document.getElementById("cnt-tous").textContent=schools.length;
+  document.getElementById("cnt-lycee").textContent=ct.lycee;
+  document.getElementById("cnt-ceg").textContent=ct.ceg;
+  document.getElementById("cnt-tech").textContent=ct.tech;
+  document.getElementById("cnt-priv").textContent=ct.priv;
+  document.getElementById("cnt-ok").textContent=ct.ok;
+  document.getElementById("cnt-warn").textContent=ct.warn;
+  document.getElementById("cnt-crit").textContent=ct.crit;
+  document.getElementById("k-ok").textContent=ct.ok;
+  document.getElementById("k-warn").textContent=ct.warn;
+  document.getElementById("k-crit").textContent=ct.crit;
+}
+
+function renderKPIs(){
+  const tot=schools.length;
+  const eleves=schools.reduce((a,s)=>a+s.eleves,0);
+  const taux=Math.round(schools.reduce((a,s)=>a+s.taux,0)/schools.length);
+  const ens=schools.reduce((a,s)=>a+s.ens,0);
+  const salles=schools.reduce((a,s)=>a+s.salles,0);
+  document.getElementById("bk1").textContent=tot;
+  document.getElementById("bk2").textContent=eleves.toLocaleString('fr-FR');
+  document.getElementById("bk3").textContent=taux+"%";
+  document.getElementById("bk4").textContent=ens.toLocaleString('fr-FR');
+  document.getElementById("bk5").textContent=salles;
+}
+
+function getFiltered(q=""){
+  return schools.filter(s=>{
+    const typeOk=activeFilter==="tous"||s.type===activeFilter;
+    const statOk=!activeStatus||s.status===activeStatus;
+    const searchOk=!q||s.name.toLowerCase().includes(q.toLowerCase())||s.quartier.toLowerCase().includes(q.toLowerCase());
+    return typeOk&&statOk&&searchOk;
+  });
+}
+
+function renderList(q=""){
+  const list=document.getElementById("schoolList");
+  const items=getFiltered(q);
+  if(!items.length){
+    list.innerHTML=`<div style="text-align:center;padding:24px;font-size:12px;color:var(--text3)">Aucun établissement trouvé</div>`;
+    return;
+  }
+  list.innerHTML=items.map(s=>`
+    <div class="sc-card${activeId===s.id?" active":""}" onclick="selectSchool(${s.id})">
+      <div class="sc-top">
+        <div class="sc-name">${s.name}</div>
+        <span class="badge" style="background:${typeBg[s.type]};color:${typeColor[s.type]}">${typeLabel[s.type]}</span>
+      </div>
+      <div class="sc-row">
+        <span>${s.eleves.toLocaleString('fr-FR')} élèves</span>
+        <span style="color:${sc(s)};font-weight:600">BAC ${s.taux}%</span>
+        <span style="color:var(--text3)">${s.quartier}</span>
+      </div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${s.taux}%;background:${sc(s)}"></div></div>
+    </div>
+  `).join("");
+}
+
+function selectSchool(id){
+  activeId=activeId===id?null:id;
+  Object.values(markers).forEach(m=>m.setOpacity(activeId?0.4:1));
+  if(activeId){
+    const s=schools.find(x=>x.id===activeId);
+    const m=markers[activeId];
+    m.setOpacity(1);
+    map.panTo([s.lat,s.lng],{animate:true});
+    showDetail(s);
+  } else {
+    hideDetail();
+  }
+  Object.entries(markers).forEach(([id2,m])=>{
+    const s=schools.find(x=>x.id===parseInt(id2));
+    m.setIcon(mkIcon(s));
+  });
+  renderList(document.getElementById("searchQ").value);
+}
+
+function showDetail(s){
+  document.getElementById("noSel").style.display="none";
+  const dc=document.getElementById("detailContent");
+  const encRatio=Math.min(100,Math.round((s.ens/(s.eleves/30))*100));
+  const capRatio=Math.min(100,Math.round((s.salles/Math.ceil(s.eleves/40))*100));
+  dc.innerHTML=`
+    <div class="dp-head">
+      <div class="dp-type-badge" style="background:${typeBg[s.type]};color:${typeColor[s.type]}">${typeLabel[s.type]}</div>
+      <div class="dp-name">${s.name}</div>
+      <div class="dp-sub">${s.quartier} · Fondé en ${s.annee}</div>
+    </div>
+    <div class="status-banner ${s.status}">
+      <span style="font-size:14px">${statusIcon[s.status]}</span>
+      <span>${statusLabel[s.status]}</span>
+    </div>
+    <div class="dp-stats">
+      <div class="ds"><div class="ds-val">${s.eleves.toLocaleString('fr-FR')}</div><div class="ds-lbl">Élèves</div></div>
+      <div class="ds"><div class="ds-val" style="color:${sc(s)}">${s.taux}%</div><div class="ds-lbl">Taux BAC</div></div>
+      <div class="ds"><div class="ds-val">${s.ens}</div><div class="ds-lbl">Enseignants</div></div>
+      <div class="ds"><div class="ds-val">${s.salles}</div><div class="ds-lbl">Salles</div></div>
+    </div>
+    <div class="dp-sec">
+      <div class="dp-stitle">Indicateurs pédagogiques</div>
+      <div class="prog-row">
+        <div class="prog-lbl">Taux de réussite BAC</div>
+        <div class="prog-bar"><div class="prog-fill" style="width:${s.taux}%;background:${sc(s)}"></div></div>
+        <div class="prog-val">${s.taux}%</div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-lbl">Ratio encadrement</div>
+        <div class="prog-bar"><div class="prog-fill" style="width:${encRatio}%;background:#378add"></div></div>
+        <div class="prog-val">${encRatio}%</div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-lbl">Capacité salles</div>
+        <div class="prog-bar"><div class="prog-fill" style="width:${capRatio}%;background:#0d9488"></div></div>
+        <div class="prog-val">${capRatio}%</div>
+      </div>
+    </div>
+    <div class="dp-sec">
+      <div class="dp-stitle">Informations administratives</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.8">
+        <div style="display:flex;justify-content:space-between"><span>Directeur</span><span style="color:var(--text);font-weight:500;max-width:140px;text-align:right">${s.dir}</span></div>
+        <div style="display:flex;justify-content:space-between"><span>Quartier</span><span style="color:var(--text)">${s.quartier}</span></div>
+        <div style="display:flex;justify-content:space-between"><span>Coordonnées GPS</span><span style="color:var(--text);font-family:monospace;font-size:10px">${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}</span></div>
+        <div style="display:flex;justify-content:space-between"><span>Élèves / enseignant</span><span style="color:var(--text)">${Math.round(s.eleves/s.ens)}</span></div>
+      </div>
+    </div>
+    <button class="act-btn" onclick="exportFiche(${s.id})">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Exporter la fiche PDF
+    </button>
+    <button class="act-btn" onclick="centreMap(${s.id})">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
+      Centrer sur la carte
+    </button>
+  `;
+}
+
+function hideDetail(){
+  document.getElementById("noSel").style.display="flex";
+  document.getElementById("detailContent").innerHTML="";
+}
+
+function setFilter(type, el){
+  activeFilter=type;
+  activeStatus=null;
+  document.querySelectorAll(".frow").forEach(r=>r.classList.remove("on"));
+  el.classList.add("on");
+  updateMarkers();
+  renderList(document.getElementById("searchQ").value);
+}
+
+function setStatusFilter(status, el){
+  activeStatus=activeStatus===status?null:status;
+  document.querySelectorAll(".frow").forEach(r=>r.classList.remove("on"));
+  if(activeStatus) el.classList.add("on");
+  else { document.getElementById("f-tous").classList.add("on"); activeFilter="tous"; }
+  updateMarkers();
+  renderList(document.getElementById("searchQ").value);
+}
+
+function updateMarkers(){
+  schools.forEach(s=>{
+    const show=(activeFilter==="tous"||s.type===activeFilter)&&(!activeStatus||s.status===activeStatus);
+    if(show) markers[s.id].addTo(map);
+    else markers[s.id].remove();
+  });
+}
+
+function switchTile(type, el){
+  document.querySelectorAll(".map-obtn").forEach(b=>b.classList.remove("active"));
+  el.classList.add("active");
+  if(type==="osm"){
+    map.removeLayer(tileSAT);
+    tileOSM.addTo(map);
+    currentTile="osm";
+  } else {
+    map.removeLayer(tileOSM);
+    tileSAT.addTo(map);
+    currentTile="sat";
+  }
+}
+
+let heatMode=false;
+function toggleHeatMode(el){
+  heatMode=!heatMode;
+  el.classList.toggle("active",heatMode);
+  schools.forEach(s=>{
+    if(heatMode){
+      const c=s.taux>70?"#16a34a":s.taux>55?"#e6a817":s.taux>45?"#ea580c":"#dc2626";
+      const r=Math.max(8,Math.round(s.eleves/120));
+      L.circle([s.lat,s.lng],{radius:r*30,color:c,fillColor:c,fillOpacity:0.25,weight:1}).addTo(map).options._heat=true;
+    }
+  });
+  if(!heatMode) map.eachLayer(l=>{ if(l.options&&l.options._heat) map.removeLayer(l); });
+}
+
+function centreMap(id){
+  const s=schools.find(x=>x.id===id);
+  map.setView([s.lat,s.lng],16,{animate:true});
+  markers[id].openPopup();
+}
+
+function exportFiche(id){
+  const s=schools.find(x=>x.id===id);
+  const win=window.open('','_blank');
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Fiche — ${s.name}</title>
+  <style>body{font-family:Arial,sans-serif;max-width:680px;margin:40px auto;color:#1a2035;line-height:1.6}
+  h1{font-size:22px;margin-bottom:4px}h2{font-size:13px;color:#4a5568;font-weight:400;margin-bottom:20px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}
+  .box{background:#f8f9fb;border:1px solid #e2e6ef;border-radius:8px;padding:14px}
+  .box-val{font-size:24px;font-weight:700}
+  .box-lbl{font-size:11px;color:#8a94a8;text-transform:uppercase;margin-top:3px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td{padding:8px 4px;border-bottom:1px solid #f0f0f0}
+  td:first-child{color:#4a5568}
+  @media print{body{margin:20px}}</style></head>
+  <body>
+  <h1>${s.name}</h1><h2>${typeLabel[s.type]} · ${s.quartier} · Kadiogo · Burkina Faso</h2>
+  <div class="grid">
+    <div class="box"><div class="box-val">${s.eleves.toLocaleString('fr-FR')}</div><div class="box-lbl">Élèves</div></div>
+    <div class="box"><div class="box-val" style="color:${sc(s)}">${s.taux}%</div><div class="box-lbl">Taux BAC</div></div>
+    <div class="box"><div class="box-val">${s.ens}</div><div class="box-lbl">Enseignants</div></div>
+    <div class="box"><div class="box-val">${s.salles}</div><div class="box-lbl">Salles</div></div>
+  </div>
+  <table>
+    <tr><td>Directeur</td><td><strong>${s.dir}</strong></td></tr>
+    <tr><td>Quartier</td><td>${s.quartier}</td></tr>
+    <tr><td>Statut</td><td><strong style="color:${sc(s)}">${statusLabel[s.status]}</strong></td></tr>
+    <tr><td>Coordonnées GPS</td><td>${s.lat.toFixed(5)}, ${s.lng.toFixed(5)}</td></tr>
+    <tr><td>Ratio élèves/enseignant</td><td>${Math.round(s.eleves/s.ens)}</td></tr>
+    <tr><td>Année de fondation</td><td>${s.annee}</td></tr>
+  </table>
+  <p style="margin-top:30px;font-size:11px;color:#8a94a8">Rapport généré par SIGES — ${new Date().toLocaleDateString('fr-FR')}</p>
+  <button onclick="window.print()" style="margin-top:10px;padding:8px 20px;background:#0d1f3c;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px">Imprimer / Enregistrer PDF</button>
+  </body></html>`);
+  win.document.close();
+}
+
+function setView(v, el){
+  document.querySelectorAll(".tpill").forEach(p=>p.classList.remove("active"));
+  el.classList.add("active");
+  if(v==="alertes"){
+    activeFilter="tous";
+    activeStatus="crit";
+    document.querySelectorAll(".frow").forEach(r=>r.classList.remove("on"));
+    updateMarkers();
+    renderList();
+    map.fitBounds(schools.filter(s=>s.status==="crit").map(s=>[s.lat,s.lng]));
+  } else if(v==="stats"){
+    const moy=Math.round(schools.reduce((a,s)=>a+s.taux,0)/schools.length);
+    alert(`Statistiques globales — Kadiogo\n\nNombre d'établissements : ${schools.length}\nÉlèves : ${schools.reduce((a,s)=>a+s.eleves,0).toLocaleString('fr-FR')}\nEnseignants : ${schools.reduce((a,s)=>a+s.ens,0)}\nTaux BAC moyen : ${moy}%\nOpérationnels : ${schools.filter(s=>s.status==="ok").length}\nEn difficulté : ${schools.filter(s=>s.status==="warn").length}\nCritiques : ${schools.filter(s=>s.status==="crit").length}`);
+  } else if(v==="export"){
+    const rows=["Nom;Type;Quartier;Élèves;Taux BAC;Enseignants;Salles;Statut;Directeur;GPS",...schools.map(s=>`${s.name};${typeLabel[s.type]};${s.quartier};${s.eleves};${s.taux}%;${s.ens};${s.salles};${statusLabel[s.status]};${s.dir};${s.lat} ${s.lng}`)].join("\n");
+    const a=document.createElement("a");
+    a.href="data:text/csv;charset=utf-8,\uFEFF"+encodeURIComponent(rows);
+    a.download="SIGES_etablissements_Kadiogo.csv";
+    a.click();
+  } else {
+    activeStatus=null;
+    updateMarkers();
+    renderList();
+    map.setView([12.364,-1.530],13,{animate:true});
+  }
+}
+
+window.addEventListener("load",initMap);
+</script>
+</body>
+</html>
